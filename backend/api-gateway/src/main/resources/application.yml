@@ -1,0 +1,72 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: api-gateway
+  profiles:
+    active: dev
+  main:
+    web-application-type: reactive
+  autoconfigure:
+    exclude:
+      - org.springframework.boot.autoconfigure.jdbc.DataSourceAutoConfiguration
+      - org.springframework.boot.autoconfigure.orm.jpa.HibernateJpaAutoConfiguration
+      - org.springframework.boot.autoconfigure.data.jpa.JpaRepositoriesAutoConfiguration
+      - org.springframework.boot.autoconfigure.amqp.RabbitAutoConfiguration
+      - com.edutech.shared.domain.config.JpaAuditingConfig
+      - org.springframework.ai.autoconfigure.openai.OpenAiAutoConfiguration
+
+management:
+  health:
+    rabbit:
+      enabled: false
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus
+
+edutech:
+  gateway:
+    default-rate-limit-per-minute: 200
+    ai-rate-limit-per-minute: 20
+    campus-ip-ranges:
+      - 10.0.0.0/8
+      - 172.16.0.0/12
+      - 192.168.0.0/16
+    public-paths:
+      - /api/v1/auth/**
+      - /swagger-ui/**
+      - /swagger-ui.html
+      - /v3/api-docs/**
+      - /webjars/**
+      - /actuator/health
+      - /actuator/info
+      - /fallback
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+    urls:
+      - name: Auth
+        url: /v3/api-docs/auth
+      - name: User
+        url: /v3/api-docs/user
+      - name: Course
+        url: /v3/api-docs/course
+      - name: Attendance
+        url: /v3/api-docs/attendance
+      - name: Exam
+        url: /v3/api-docs/exam
+      - name: Assignment
+        url: /v3/api-docs/assignment
+      - name: Notification
+        url: /v3/api-docs/notification
+      - name: Monitoring
+        url: /v3/api-docs/monitoring
+      - name: Analytics
+        url: /v3/api-docs/analytics
+      - name: AI
+        url: /v3/api-docs/ai
+  api-docs:
+    enabled: true

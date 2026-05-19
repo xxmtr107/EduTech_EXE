@@ -1,0 +1,14 @@
+﻿server:
+  port: 8086
+
+spring:
+  application:
+    name: service-assignment
+  profiles:
+    active: dev
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus

@@ -1,0 +1,21 @@
+spring:
+  application:
+    name: service-auth
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+  flyway:
+    enabled: true
+  autoconfigure:
+    exclude:
+      - org.springframework.ai.autoconfigure.openai.OpenAiAutoConfiguration
+
+edutech:
+  auth:
+    jwt:
+      access-token-ttl-seconds: 900
+      refresh-token-ttl-days: 7
+    lock:
+      max-attempts: 5
+      window-seconds: 900

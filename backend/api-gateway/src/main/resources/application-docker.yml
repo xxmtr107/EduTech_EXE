@@ -1,0 +1,31 @@
+spring:
+  data:
+    redis:
+      host: redis
+      port: 6379
+
+  cloud:
+    discovery:
+      client:
+        simple:
+          instances:
+            service-auth:
+              - uri: http://service-auth:8081
+            service-user:
+              - uri: http://service-user:8082
+            service-course:
+              - uri: http://service-course:8083
+            service-attendance:
+              - uri: http://service-attendance:8084
+            service-exam:
+              - uri: http://service-exam:8085
+            service-assignment:
+              - uri: http://service-assignment:8086
+            service-notification:
+              - uri: http://service-notification:8087
+            service-monitoring:
+              - uri: http://service-monitoring:8088
+            service-analytics:
+              - uri: http://service-analytics:8089
+            service-ai:
+              - uri: http://service-ai:8090

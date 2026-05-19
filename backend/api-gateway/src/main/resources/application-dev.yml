@@ -1,0 +1,234 @@
+spring:
+  data:
+    redis:
+      host: localhost
+      port: 6379
+
+  cloud:
+    discovery:
+      client:
+        simple:
+          instances:
+            service-auth:
+              - uri: http://localhost:8081
+            service-user:
+              - uri: http://localhost:8082
+            service-course:
+              - uri: http://localhost:8083
+            service-attendance:
+              - uri: http://localhost:8084
+            service-exam:
+              - uri: http://localhost:8085
+            service-assignment:
+              - uri: http://localhost:8086
+            service-notification:
+              - uri: http://localhost:8087
+            service-monitoring:
+              - uri: http://localhost:8088
+            service-analytics:
+              - uri: http://localhost:8089
+            service-ai:
+              - uri: http://localhost:8090
+
+    gateway:
+      discovery:
+        locator:
+          enabled: false
+      routes:
+        - id: service-auth
+          uri: lb://service-auth
+          predicates:
+            - Path=/api/v1/auth/**
+          filters:
+            - name: CircuitBreaker
+              args:
+                name: serviceAuth
+                fallbackUri: forward:/fallback
+
+        - id: service-user-users
+          uri: lb://service-user
+          predicates:
+            - Path=/api/v1/users/**
+          filters:
+            - name: CircuitBreaker
+              args:
+                name: serviceUser
+                fallbackUri: forward:/fallback
+
+        - id: service-user-students
+          uri: lb://service-user
+          predicates:
+            - Path=/api/v1/students/**
+          filters:
+            - name: CircuitBreaker
+              args:
+                name: serviceUser
+                fallbackUri: forward:/fallback
+
+        - id: service-user-lecturers
+          uri: lb://service-user
+          predicates:
+            - Path=/api/v1/lecturers/**
+          filters:
+            - name: CircuitBreaker
+              args:
+                name: serviceUser
+                fallbackUri: forward:/fallback
+
+        - id: service-course
+          uri: lb://service-course
+          predicates:
+            - Path=/api/v1/courses/**
+          filters:
+            - name: CircuitBreaker
+              args:
+                name: serviceCourse
+                fallbackUri: forward:/fallback
+
+        - id: service-attendance
+          uri: lb://service-attendance
+          predicates:
+            - Path=/api/v1/attendance/**
+          metadata:
+            wifi-required: "true"
+          filters:
+            - name: CircuitBreaker
+              args:
+                name: serviceAttendance
+                fallbackUri: forward:/fallback
+
+        - id: service-exam
+          uri: lb://service-exam
+          predicates:
+            - Path=/api/v1/exam/**
+          metadata:
+            wifi-required: "true"
+          filters:
+            - name: CircuitBreaker
+              args:
+                name: serviceExam
+                fallbackUri: forward:/fallback
+
+        - id: service-assignment
+          uri: lb://service-assignment
+          predicates:
+            - Path=/api/v1/assignments/**
+          filters:
+            - name: CircuitBreaker
+              args:
+                name: serviceAssignment
+                fallbackUri: forward:/fallback
+
+        - id: service-ai
+          uri: lb://service-ai
+          predicates:
+            - Path=/api/v1/ai/**
+          filters:
+            - name: CircuitBreaker
+              args:
+                name: serviceAi
+                fallbackUri: forward:/fallback
+
+        - id: service-notification
+          uri: lb://service-notification
+          predicates:
+            - Path=/api/v1/notifications/**
+          filters:
+            - name: CircuitBreaker
+              args:
+                name: serviceNotification
+                fallbackUri: forward:/fallback
+
+        - id: service-monitoring-ws
+          uri: lb://service-monitoring
+          predicates:
+            - Path=/ws/**
+          filters:
+            - name: CircuitBreaker
+              args:
+                name: serviceMonitoring
+                fallbackUri: forward:/fallback
+
+        - id: openapi-auth
+          uri: lb://service-auth
+          predicates:
+            - Path=/v3/api-docs/auth
+          filters:
+            - RewritePath=/v3/api-docs/auth, /v3/api-docs
+
+        - id: openapi-user
+          uri: lb://service-user
+          predicates:
+            - Path=/v3/api-docs/user
+          filters:
+            - RewritePath=/v3/api-docs/user, /v3/api-docs
+
+        - id: openapi-course
+          uri: lb://service-course
+          predicates:
+            - Path=/v3/api-docs/course
+          filters:
+            - RewritePath=/v3/api-docs/course, /v3/api-docs
+
+        - id: openapi-attendance
+          uri: lb://service-attendance
+          predicates:
+            - Path=/v3/api-docs/attendance
+          filters:
+            - RewritePath=/v3/api-docs/attendance, /v3/api-docs
+
+        - id: openapi-exam
+          uri: lb://service-exam
+          predicates:
+            - Path=/v3/api-docs/exam
+          filters:
+            - RewritePath=/v3/api-docs/exam, /v3/api-docs
+
+        - id: openapi-assignment
+          uri: lb://service-assignment
+          predicates:
+            - Path=/v3/api-docs/assignment
+          filters:
+            - RewritePath=/v3/api-docs/assignment, /v3/api-docs
+
+        - id: openapi-notification
+          uri: lb://service-notification
+          predicates:
+            - Path=/v3/api-docs/notification
+          filters:
+            - RewritePath=/v3/api-docs/notification, /v3/api-docs
+
+        - id: openapi-monitoring
+          uri: lb://service-monitoring
+          predicates:
+            - Path=/v3/api-docs/monitoring
+          filters:
+            - RewritePath=/v3/api-docs/monitoring, /v3/api-docs
+
+        - id: openapi-analytics
+          uri: lb://service-analytics
+          predicates:
+            - Path=/v3/api-docs/analytics
+          filters:
+            - RewritePath=/v3/api-docs/analytics, /v3/api-docs
+
+        - id: openapi-ai
+          uri: lb://service-ai
+          predicates:
+            - Path=/v3/api-docs/ai
+          filters:
+            - RewritePath=/v3/api-docs/ai, /v3/api-docs
+
+resilience4j:
+  circuitbreaker:
+    configs:
+      default:
+        failureRateThreshold: 50
+        waitDurationInOpenState: 30s
+        slidingWindowSize: 10
+        minimumNumberOfCalls: 5
+
+logging:
+  level:
+    com.edutech.gateway: DEBUG
+    org.springframework.cloud.gateway: INFO

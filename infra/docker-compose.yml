@@ -1,0 +1,294 @@
+x-spring-common: &spring-common
+  SPRING_DATA_REDIS_HOST: redis
+  SPRING_RABBITMQ_HOST: rabbitmq
+  SPRING_RABBITMQ_USERNAME: edutech
+  SPRING_RABBITMQ_PASSWORD: edutech_pass
+  MANAGEMENT_ZIPKIN_TRACING_ENDPOINT: http://zipkin:9411/api/v2/spans
+  JWT_PUBLIC_KEY_PATH: classpath:jwt/public.key
+
+x-spring-db-depends: &spring-db-depends
+  postgres:
+    condition: service_healthy
+  redis:
+    condition: service_healthy
+  rabbitmq:
+    condition: service_started
+
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    container_name: edutech-postgres
+    environment:
+      POSTGRES_USER: edutech
+      POSTGRES_PASSWORD: edutech_pass
+      POSTGRES_DB: edutech
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./db/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U edutech"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+
+  redis:
+    image: redis:7-alpine
+    container_name: edutech-redis
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  rabbitmq:
+    image: rabbitmq:3.13-management
+    container_name: edutech-rabbitmq
+    environment:
+      RABBITMQ_DEFAULT_USER: edutech
+      RABBITMQ_DEFAULT_PASS: edutech_pass
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+
+  zipkin:
+    image: openzipkin/zipkin:latest
+    container_name: edutech-zipkin
+    ports:
+      - "9411:9411"
+
+  n8n:
+    image: n8nio/n8n:latest
+    container_name: edutech-n8n
+    ports:
+      - "5678:5678"
+    environment:
+      N8N_BASIC_AUTH_ACTIVE: "true"
+      N8N_BASIC_AUTH_USER: admin
+      N8N_BASIC_AUTH_PASSWORD: edutech123
+      GENERIC_TIMEZONE: Asia/Ho_Chi_Minh
+    volumes:
+      - n8n_data:/home/node/.n8n
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  api-gateway:
+    container_name: edutech-api-gateway
+    build:
+      context: ..
+      dockerfile: infra/Dockerfiles/Dockerfile.springboot
+      args:
+        SERVICE_NAME: api-gateway
+        SERVICE_PATH: backend/api-gateway
+    ports:
+      - "8080:8080"
+    environment:
+      <<: *spring-common
+      SPRING_PROFILES_ACTIVE: docker,dev
+    depends_on:
+      <<: *spring-db-depends
+      service-auth:
+        condition: service_started
+      service-user:
+        condition: service_started
+
+  service-auth:
+    container_name: edutech-service-auth
+    build:
+      context: ..
+      dockerfile: infra/Dockerfiles/Dockerfile.springboot
+      args:
+        SERVICE_NAME: service-auth
+        SERVICE_PATH: backend/service-auth
+    ports:
+      - "8081:8081"
+    environment:
+      <<: *spring-common
+      SPRING_PROFILES_ACTIVE: docker,dev
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/edutech_auth?options=-c%20TimeZone=UTC
+      SPRING_DATASOURCE_USERNAME: edutech
+      SPRING_DATASOURCE_PASSWORD: edutech_pass
+      JWT_PRIVATE_KEY_PATH: classpath:jwt/private.pem
+    depends_on:
+      <<: *spring-db-depends
+
+  service-user:
+    container_name: edutech-service-user
+    build:
+      context: ..
+      dockerfile: infra/Dockerfiles/Dockerfile.springboot
+      args:
+        SERVICE_NAME: service-user
+        SERVICE_PATH: backend/service-user
+    ports:
+      - "8082:8082"
+    environment:
+      <<: *spring-common
+      SPRING_PROFILES_ACTIVE: docker,dev
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/edutech_user?options=-c%20TimeZone=UTC
+      SPRING_DATASOURCE_USERNAME: edutech
+      SPRING_DATASOURCE_PASSWORD: edutech_pass
+    depends_on:
+      <<: *spring-db-depends
+
+  service-course:
+    container_name: edutech-service-course
+    build:
+      context: ..
+      dockerfile: infra/Dockerfiles/Dockerfile.springboot
+      args:
+        SERVICE_NAME: service-course
+        SERVICE_PATH: backend/service-course
+    ports:
+      - "8083:8083"
+    environment:
+      <<: *spring-common
+      SPRING_PROFILES_ACTIVE: docker,dev
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/edutech_course?options=-c%20TimeZone=UTC
+      SPRING_DATASOURCE_USERNAME: edutech
+      SPRING_DATASOURCE_PASSWORD: edutech_pass
+    depends_on:
+      <<: *spring-db-depends
+
+  service-attendance:
+    container_name: edutech-service-attendance
+    build:
+      context: ..
+      dockerfile: infra/Dockerfiles/Dockerfile.springboot
+      args:
+        SERVICE_NAME: service-attendance
+        SERVICE_PATH: backend/service-attendance
+    ports:
+      - "8084:8084"
+    environment:
+      <<: *spring-common
+      SPRING_PROFILES_ACTIVE: docker,dev
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/edutech_attendance?options=-c%20TimeZone=UTC
+      SPRING_DATASOURCE_USERNAME: edutech
+      SPRING_DATASOURCE_PASSWORD: edutech_pass
+    depends_on:
+      <<: *spring-db-depends
+
+  service-exam:
+    container_name: edutech-service-exam
+    build:
+      context: ..
+      dockerfile: infra/Dockerfiles/Dockerfile.springboot
+      args:
+        SERVICE_NAME: service-exam
+        SERVICE_PATH: backend/service-exam
+    ports:
+      - "8085:8085"
+    environment:
+      <<: *spring-common
+      SPRING_PROFILES_ACTIVE: docker,dev
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/edutech_exam?options=-c%20TimeZone=UTC
+      SPRING_DATASOURCE_USERNAME: edutech
+      SPRING_DATASOURCE_PASSWORD: edutech_pass
+      EXAM_ENCRYPTION_KEY: ${EXAM_ENCRYPTION_KEY:-ZGV2LWV4YW0ta2V5LTMyLWJ5dGVzLWxvbmchISEh}
+    depends_on:
+      <<: *spring-db-depends
+
+  service-assignment:
+    container_name: edutech-service-assignment
+    build:
+      context: ..
+      dockerfile: infra/Dockerfiles/Dockerfile.springboot
+      args:
+        SERVICE_NAME: service-assignment
+        SERVICE_PATH: backend/service-assignment
+    ports:
+      - "8086:8086"
+    environment:
+      <<: *spring-common
+      SPRING_PROFILES_ACTIVE: docker,dev
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/edutech_assignment?options=-c%20TimeZone=UTC
+      SPRING_DATASOURCE_USERNAME: edutech
+      SPRING_DATASOURCE_PASSWORD: edutech_pass
+    depends_on:
+      <<: *spring-db-depends
+
+  service-notification:
+    container_name: edutech-service-notification
+    build:
+      context: ..
+      dockerfile: infra/Dockerfiles/Dockerfile.springboot
+      args:
+        SERVICE_NAME: service-notification
+        SERVICE_PATH: backend/service-notification
+    ports:
+      - "8087:8087"
+    environment:
+      <<: *spring-common
+      SPRING_PROFILES_ACTIVE: docker,dev
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/edutech_notification?options=-c%20TimeZone=UTC
+      SPRING_DATASOURCE_USERNAME: edutech
+      SPRING_DATASOURCE_PASSWORD: edutech_pass
+    depends_on:
+      <<: *spring-db-depends
+
+  service-monitoring:
+    container_name: edutech-service-monitoring
+    build:
+      context: ..
+      dockerfile: infra/Dockerfiles/Dockerfile.springboot
+      args:
+        SERVICE_NAME: service-monitoring
+        SERVICE_PATH: backend/service-monitoring
+    ports:
+      - "8088:8088"
+    environment:
+      <<: *spring-common
+      SPRING_PROFILES_ACTIVE: docker,dev
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/edutech_monitoring?options=-c%20TimeZone=UTC
+      SPRING_DATASOURCE_USERNAME: edutech
+      SPRING_DATASOURCE_PASSWORD: edutech_pass
+    depends_on:
+      <<: *spring-db-depends
+
+  service-analytics:
+    container_name: edutech-service-analytics
+    build:
+      context: ..
+      dockerfile: infra/Dockerfiles/Dockerfile.springboot
+      args:
+        SERVICE_NAME: service-analytics
+        SERVICE_PATH: backend/service-analytics
+    ports:
+      - "8089:8089"
+    environment:
+      <<: *spring-common
+      SPRING_PROFILES_ACTIVE: docker,dev
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/edutech_analytics?options=-c%20TimeZone=UTC
+      SPRING_DATASOURCE_USERNAME: edutech
+      SPRING_DATASOURCE_PASSWORD: edutech_pass
+    depends_on:
+      <<: *spring-db-depends
+
+  service-ai:
+    container_name: edutech-service-ai
+    build:
+      context: ..
+      dockerfile: infra/Dockerfiles/Dockerfile.springboot
+      args:
+        SERVICE_NAME: service-ai
+        SERVICE_PATH: backend/service-ai
+    ports:
+      - "8090:8090"
+    environment:
+      <<: *spring-common
+      SPRING_PROFILES_ACTIVE: docker,dev
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/edutech_ai?options=-c%20TimeZone=UTC
+      SPRING_DATASOURCE_USERNAME: edutech
+      SPRING_DATASOURCE_PASSWORD: edutech_pass
+    depends_on:
+      <<: *spring-db-depends
+
+volumes:
+  postgres_data:
+  n8n_data:

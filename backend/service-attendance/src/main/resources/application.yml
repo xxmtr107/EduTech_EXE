@@ -1,0 +1,32 @@
+﻿server:
+  port: 8084
+
+spring:
+  application:
+    name: service-attendance
+  profiles:
+    active: dev
+
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus
+
+resilience4j:
+  circuitbreaker:
+    instances:
+      service-course:
+        slidingWindowSize: 10
+        failureRateThreshold: 50
+        waitDurationInOpenState: 10s
+
+edutech:
+  attendance:
+    course-service-url: http://localhost:8083

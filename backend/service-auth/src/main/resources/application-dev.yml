@@ -1,0 +1,49 @@
+spring:
+  autoconfigure:
+    exclude:
+      - org.springframework.ai.autoconfigure.openai.OpenAiAutoConfiguration
+
+  datasource:
+    url: jdbc:postgresql://localhost:5432/edutech_auth?options=-c%20TimeZone=UTC
+    username: edutech
+    password: edutech_pass
+
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+
+  data:
+    redis:
+      host: localhost
+      port: 6379
+      repositories:
+        enabled: false
+
+  rabbitmq:
+    host: localhost
+    port: 5672
+    username: edutech
+    password: edutech_pass
+
+edutech:
+  auth:
+    jwt:
+      access-token-ttl-seconds: 900
+      refresh-token-ttl-days: 7
+    lock:
+      max-attempts: 5
+      window-seconds: 900
+
+logging:
+  level:
+    com.edutech.auth: DEBUG
+    org.springframework.security: INFO

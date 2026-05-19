@@ -1,0 +1,17 @@
+# Generic Spring Boot service image (monorepo)
+# Build args: SERVICE_NAME (Maven artifact), SERVICE_PATH (e.g. backend/service-auth)
+FROM maven:3.9.9-eclipse-temurin-21 AS build
+ARG SERVICE_NAME
+ARG SERVICE_PATH
+WORKDIR /workspace
+COPY pom.xml .
+COPY shared shared
+COPY backend backend
+RUN mvn -B -q -pl ${SERVICE_PATH} -am package -DskipTests
+
+FROM eclipse-temurin:21-jre-jammy
+ARG SERVICE_NAME
+WORKDIR /app
+COPY --from=build /workspace/${SERVICE_PATH}/target/${SERVICE_NAME}-*.jar app.jar
+EXPOSE 8080
+ENTRYPOINT ["java", "-XX:+UseContainerSupport", "-XX:MaxRAMPercentage=75.0", "-jar", "app.jar"]

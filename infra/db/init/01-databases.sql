@@ -1,0 +1,10 @@
+CREATE DATABASE edutech_auth;
+CREATE DATABASE edutech_user;
+CREATE DATABASE edutech_course;
+CREATE DATABASE edutech_attendance;
+CREATE DATABASE edutech_exam;
+CREATE DATABASE edutech_assignment;
+CREATE DATABASE edutech_notification;
+CREATE DATABASE edutech_monitoring;
+CREATE DATABASE edutech_analytics;
+CREATE DATABASE edutech_ai;

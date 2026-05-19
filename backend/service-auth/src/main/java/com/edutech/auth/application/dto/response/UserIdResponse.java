@@ -1,0 +1,6 @@
+package com.edutech.auth.application.dto.response;
+
+import java.util.UUID;
+
+public record UserIdResponse(UUID userId) {
+}

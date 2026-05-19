@@ -1,0 +1,21 @@
+﻿spring:
+  autoconfigure:
+    exclude:
+      - org.springframework.ai.autoconfigure.openai.OpenAiAutoConfiguration
+      - org.springframework.cloud.openfeign.FeignAutoConfiguration
+
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+
+  flyway:
+    enabled: true
+
+edutech:
+  user:
+    auth-service-url: http://localhost:18081
+    s3:
+      bucket: test-avatars
+      region: us-east-1
+      endpoint: http://localhost:9000

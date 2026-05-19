@@ -1,0 +1,36 @@
+﻿server:
+  port: 8082
+
+spring:
+  application:
+    name: service-user
+  profiles:
+    active: dev
+
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus
+
+resilience4j:
+  circuitbreaker:
+    instances:
+      service-auth:
+        slidingWindowSize: 10
+        failureRateThreshold: 50
+        waitDurationInOpenState: 10s
+
+edutech:
+  user:
+    auth-service-url: http://localhost:8081
+    s3:
+      bucket: edutech-avatars
+      region: ap-southeast-1
+      endpoint: http://localhost:9000
